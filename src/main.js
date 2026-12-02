@@ -1,6 +1,6 @@
-/* Déneigeur : scène de nuit, joueur à pied, pick-up du dépôt, fraise à neige et quad (F pour monter ou descendre), boucle de jeu.
+/* Nuit Blanche (ex-Déneigeur) : scène de nuit, joueur à pied, pick-up du dépôt, fraise à neige et quad (F pour monter ou descendre), boucle de jeu.
    J : jerrican du plateau dans la fraise (à portée des deux). X : sel. La nuit (Night) est la seule source de l'heure de jeu.
-   Boucle de partie : titre (Continuer / Nouvelle partie) -> tableau des contrats -> nuit -> bilan (sauvegarde) -> garage -> tableau...
+   Boucle de partie : titre (Jouer / Nouvelle partie) -> tableau des contrats -> nuit -> bilan (sauvegarde) -> garage -> tableau...
    mode : 'title' | 'board' | 'night' | 'pause' | 'map' | 'report' | 'garage' ; hors 'night', le monde est dessiné mais ne bouge pas. */
 import * as THREE from 'three';
 import '../../../assets/building-kit.js';
@@ -9,7 +9,7 @@ import { inp, poll, endFrame, pressed } from './core/input.js';
 import { save as S, storage, persist, exists, fresh, load } from './core/save.js';
 import { toolsOf } from './gameplay/economy.js';
 import { Hud } from './ui/Hud.js';
-import { hide, title, pause as pauseScreen, sinceOpen } from './ui/screen.js';
+import { hide, title, pause as pauseScreen, sinceOpen, volume } from './ui/screen.js';
 import { board } from './ui/Board.js';
 import { report as reportScreen } from './ui/Report.js';
 import { garage as garageScreen, upgradesOf, VEHICLE_NAME } from './ui/Garage.js';
@@ -78,6 +78,7 @@ const life = makeLife(scene, snow), rand = rng(Date.now() | 0);
 const night = new Night({ snow, layout: LAYOUT, rand, hooks: { ...life.hooks, onEnd: (r) => { __snow.report = r; } } });
 const hud = new Hud(), guideLine = window.GameSettings?.ground(THREE, scene), RECTS = new Map(LAYOUT.zones.map((z) => [z.id, z.rect]));
 const audio = createAudio(); // le contexte audio naît au premier geste du joueur
+audio.setVolume(volume()); addEventListener('deneigeur:volume', (e) => audio.setVolume(e.detail)); // réglage du volume (écran Réglages)
 let mode = 'title', guide = null, offer = null, repBefore = 0, mine = false, resetCool = 0; // mine : sauvegarde de cette partie déjà écrite ou reprise
 
 // tout le monde au dépôt, à pied ; véhicules possédés garés à leur place, améliorations et essence de la sauvegarde
@@ -125,10 +126,10 @@ function endNight(r) {
 const save = () => (mine = persist(storage, S));
 function toGarage() { mode = 'garage'; garageScreen({ S, persist: save, next: toBoard }); }
 const lockCanvas = () => { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* refusé hors geste */ } };
-function pause() { mode = 'pause'; document.exitPointerLock?.(); pauseScreen({ resume: () => { resume(); lockCanvas(); }, endNow: () => endNight(night.end()), quit: () => { if (mine) save(); toTitle(); } }); } // en quittant : sacs de sel utilisés gardés
-function resume() { mode = 'night'; hide(); }
+function pause() { mode = 'pause'; hud.show(false); document.exitPointerLock?.(); pauseScreen({ resume: () => { resume(); lockCanvas(); }, endNow: () => endNight(night.end()), quit: () => { if (mine) save(); toTitle(); } }); } // en quittant : sacs de sel utilisés gardés
+function resume() { mode = 'night'; hide(); hud.show(true); }
 function openMap() {
-  mode = 'map'; document.exitPointerLock?.();
+  mode = 'map'; hud.show(false); document.exitPointerLock?.();
   const p = at(), yaw = seat.vehicle ? seat.vehicle.phys.yaw : walker.yaw;
   mapView({ layout: LAYOUT, contracts: night.contracts, rects: RECTS, player: { x: p.x, z: p.z, yaw }, guide,
     choose: (k) => { guide = k; resume(); lockCanvas(); }, close: () => { resume(); lockCanvas(); } });
@@ -140,7 +141,7 @@ function toTitle() {
   // Le verglas (non sauvegardé) repart de zéro, comme après un chargement de la page : il ne passe pas d'une partie à l'autre.
   function replaceSave(v) { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, v); for (const f of snow.fields) { f.ice.fill(0); f.markAll(); } }
 }
-window.__pauseGame = () => { if (mode === 'night') pause(); else if (mode === 'pause' && sinceOpen() > 300) { resume(); lockCanvas(); } }; // bouton ❚❚ de hud-kit
+window.__pauseGame = () => { if (mode === 'night') pause(); else if (mode === 'pause' && sinceOpen() > 300) { resume(); lockCanvas(); } }; // bouton Pause du HUD (#pause-btn)
 
 // R : replacer. En véhicule : arrêté, remis à plat, et déplacé à la place libre la plus proche (chaussée préférée) s'il touche un
 // obstacle ou s'il est enlisé (stuck) ; sinon il reste où il est. À pied : sorti de tout obstacle. Une fois par seconde au plus.
@@ -189,6 +190,7 @@ let spread = 0; // saleuse du quad : un disque de sel de 1,3 m de rayon tous les
 const __snow = globalThis.__snow = {
   audio, snow, snowMesh, quartier, pushBlade, throwLoad, walker, cams, penalties, pickup, blower, quad, seat, vehicles,
   night, life, startNight, report: null, S, endNight: () => endNight(night.end()), mode: () => mode,
+  toBoard, toGarage, pause, openMap, toTitle, // écrans accessibles à la console (captures)
   hold: null, // touches maintenues pour les essais : { throttle, brake, steer, hand }
   refuel: () => refuel(blower, pickup, walker.position), // J
   step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt, i === n - 1); }, // jeu avancé à la main (panneau caché)
@@ -273,7 +275,8 @@ function tick(dt, render = true) {
   const p = at(), near = nearest(p.x, p.z);
   guideTo(p, near);
   hud.update(dt, { minutes: night.minutes, night: S.night, walker, seated: !!car, blower: vehicles.includes(blower) ? blower : null, tank: blowerSpec(blower.upgrades).tank,
-    near, penalties: night.contracts.reduce((t, k) => t + (k.pen || 0), 0) });
+    near, penalties: night.contracts.reduce((t, k) => t + (k.pen || 0), 0),
+    temp: night.weather?.tempC, snow: night.weather ? night.weather.startCm + night.weather.cmPerHour * (night.minutes - night.clock.start) / 60 : 0 });
   if (render) renderer.render(scene, camera);
   endFrame();
   if (done) endNight(done);

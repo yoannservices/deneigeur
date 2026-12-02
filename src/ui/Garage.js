@@ -1,6 +1,6 @@
-/* Garage du dépôt entre deux nuits (§9) : onglets Pelles, Équipement, Fraise, Quad, Entretien (plein à 2 €/L, sel, réparations).
-   Chaque achat est sauvegardé tout de suite (G.persist). La luge n'est pas vendue tant qu'elle n'est pas branchée. */
-import { el, btn, card, show, euro } from './screen.js';
+/* Garage du dépôt entre deux nuits (§9) : liste sobre, onglets Pelles, Équipement, Fraise, Quad, Entretien
+   (plein à 2 €/L, sel, réparations). Chaque achat est sauvegardé tout de suite (G.persist). La luge n'est pas vendue tant qu'elle n'est pas branchée. */
+import { el, btn, ecran, show, euro } from './screen.js';
 import { CATALOG, buy, spend, fuelCost } from '../gameplay/economy.js';
 import { blowerSpec } from '../vehicles/blowerLogic.js';
 
@@ -14,16 +14,10 @@ export const upgradesOf = (S, v) => Object.fromEntries(Object.keys(v === 'blower
 
 // G : { S, persist(), next() }
 export function garage(G, tab = 'pelles') {
-  const S = G.S, c = card('Garage du dépôt', 'menu wide');
-  // après un clic, l'écran est refait : le focus reste sur le même bouton (souris, clavier, manette)
-  const keep = (go) => { const i = [...c.querySelectorAll('button')].indexOf(document.activeElement); go(); document.querySelectorAll('#screen button')[i]?.focus({ preventScroll: true }); };
+  const S = G.S;
+  // après un clic, l'écran est refait : le focus reste sur le même bouton (souris, clavier, manette) ; l'ordre des boutons reste stable dans un onglet
+  const keep = (go) => { const i = [...document.querySelectorAll('#screen button')].indexOf(document.activeElement), y = document.querySelector('#screen .corps')?.scrollTop || 0; go(); document.querySelectorAll('#screen button')[i]?.focus({ preventScroll: true }); const c = document.querySelector('#screen .corps'); if (c) c.scrollTop = y; };
   const act = (fn) => () => keep(() => { if (fn()) G.persist(); garage(G, tab); });
-  c.append(el('p', 'lede', `Nuit ${S.night} à venir · <b>${euro(S.money)}</b> · réputation ${S.rep}`));
-  const tabs = el('div', 'tabs');
-  for (const [k, label] of [['pelles', 'Pelles'], ['equipement', 'Équipement'], ['fraise', 'Fraise'], ['quad', 'Quad'], ['entretien', 'Entretien']]) {
-    const t = btn(label, () => keep(() => garage(G, k)), 'tab' + (k === tab ? ' on' : '')); tabs.append(t);
-  }
-  c.append(tabs);
   const list = el('div', 'rows');
   // un rang : titre, détail, bouton (ou état)
   const row = (title, sub, label, fn, ok = true) => {
@@ -36,6 +30,10 @@ export function garage(G, tab = 'pelles') {
     if (S.owned.includes(id)) row(title, sub, 'Acheté');
     else row(title, sub, `Acheter ${euro(price)}`, () => buy(S, id, price), S.money >= price);
   };
+  const tabs = el('div', 'tabs');
+  for (const [k, label] of [['pelles', 'Pelles'], ['equipement', 'Équipement'], ['fraise', 'Fraise'], ['quad', 'Quad'], ['entretien', 'Entretien']]) {
+    tabs.append(btn(label, () => keep(() => garage(G, k)), 'tab' + (k === tab ? ' on' : '')));
+  }
   if (tab === 'pelles') for (const [k, s] of Object.entries(C.SHOVELS)) {
     const id = 'shovel:' + k, [title, sub] = SHOVEL_TXT[k];
     if (S.shovel === k) row(title, sub, 'En main');
@@ -64,6 +62,9 @@ export function garage(G, tab = 'pelles') {
       () => spend(S, C.repair) && S.damaged.splice(S.damaged.indexOf(v), 1), S.money >= C.repair);
     if (!list.children.length) list.append(el('p', 'hint', 'Rien à faire : aucun véhicule abîmé, pas de fraise à remplir.'));
   }
-  c.append(list, btn('Tableau des contrats', G.next, 'hk-primary'));
-  show(c);
+  show(ecran('garage', [
+    el('h2', null, 'Garage'),
+    el('p', 'lede', `Nuit ${S.night} à venir · <b>${euro(S.money)}</b> · réputation ${S.rep}`),
+    tabs, list,
+  ], [btn('Tableau des contrats', G.next, 'primaire')]));
 }

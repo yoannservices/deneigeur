@@ -5,7 +5,7 @@
    - engine(id, rpm, load) : id 'pickup' | 'quad' | 'blower' | null (null = moteur coupé) ; rpm 0..1 (régime relatif), load 0..1.
      Fraise : plus la neige avalée est lourde, plus le moteur est grave et le souffle de turbine fort (le régime s'écroule en surcharge).
    - wind(level) : 0..1 (chute de neige, cmPerHour / 4). pause(true) coupe tout (menus, pause) ; stop() ferme le contexte (retour au titre).
-   Volume : ni la sauvegarde ni quality.js n'en portent ; constante VOLUME (shortcut: pas de curseur, à ajouter avec un réglage du site). */
+   Volume : constante VOLUME par défaut ; setVolume(v) (écran Réglages, gardé sur l'appareil) règle aussi les sons déjà créés. */
 export const VOLUME = 0.8;
 const PROFILE = { // f0 : fondamentale au régime 0 et 1 (Hz), cut : coupure du filtre, g : gain
   pickup: { f: [28, 70], cut: [260, 700], g: 0.09, sq: 0.5 },
@@ -14,7 +14,7 @@ const PROFILE = { // f0 : fondamentale au régime 0 et 1 (Hz), cut : coupure du 
 };
 
 export function createAudio() {
-  let ctx = null, S = null, paused = false, last = { id: null, rpm: 0, load: 0, wind: 0, scrape: 0, speed: 0 };
+  let ctx = null, S = null, paused = false, vol = VOLUME, last = { id: null, rpm: 0, load: 0, wind: 0, scrape: 0, speed: 0 };
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   const events = ['pointerdown', 'keydown', 'touchstart'];
   const unlock = () => {
@@ -27,7 +27,7 @@ export function createAudio() {
 
   function build() {
     ctx = new AC();
-    const out = ctx.createGain(); out.gain.value = VOLUME; out.connect(ctx.destination);
+    const out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
     const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
@@ -79,7 +79,7 @@ export function createAudio() {
     pause(on) { if (paused === on) return; paused = on; apply(); },
     // retour au titre : tout est coupé, le contexte reste (réutilisé au prochain geste)
     stop() { last = { id: null, rpm: 0, load: 0, wind: 0, scrape: 0, speed: 0 }; apply(); },
-    setVolume(v) { if (S) S.out.gain.value = v; },
+    setVolume(v) { vol = v; if (S) S.out.gain.value = v; },
     // lecture des valeurs pour les essais (panneau caché) : null avant le premier geste
     debug() { return S ? { state: ctx.state, f: S.eng.o.frequency.value, cut: S.eng.f.frequency.value, eng: S.eng.g.gain.value, blow: S.blow.g.value, wind: S.wind.g.value, scrape: S.scrape.g.value } : null; },
   };
