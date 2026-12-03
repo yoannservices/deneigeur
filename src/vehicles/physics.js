@@ -1,5 +1,5 @@
 /* Physique commune des véhicules (pick-up, quad), sans dépendance à Three.js (testable en Node). Partie de
-   parking-master/src/car/physics.js : modèle « bicyclette » autour de l'essieu arrière, avec en plus une glissade latérale.
+   creneau/src/car/physics.js : modèle « bicyclette » autour de l'essieu arrière, avec en plus une glissade latérale.
    Cap yaw : l'avant pointe vers (sin yaw, cos yaw) ; gauche = (cos yaw, -sin yaw) ; steer > 0 = gauche.
    Vitesses de l'essieu arrière en m/s : v le long de la caisse (positive en marche avant), vl vers la gauche.
    Adhérence disponible A = g × grip × mu : grip = pneus (0 à 1 ; chaînes de la tâche 10 : 0,6 -> 0,9), mu = surface donnée

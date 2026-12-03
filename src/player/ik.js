@@ -1,4 +1,4 @@
-/* Cinématique inverse à deux os : ik() recopiée de downhill-riders/src/rider/RiderModel.js ;
+/* Cinématique inverse à deux os : ik() recopiée de ligne-de-pente/src/rider/RiderModel.js ;
    solveArm() l'applique aux os Mixamo (bras, avant-bras, main) après mixer.update. */
 import * as THREE from 'three';
 

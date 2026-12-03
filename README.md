@@ -1,6 +1,6 @@
 # Nuit Blanche
 
-Lancer : depuis `web/`, `npx --yes http-server . -p 5180 -c-1 -o`, puis http://localhost:5180/loisirs/deneigeur/ (configuration `site` de `web/.claude/launch.json`).
+Lancer : depuis `web/`, `npx --yes http-server . -p 5180 -c-1 -o`, puis http://localhost:5180/loisirs/nuit-blanche/ (configuration `site` de `web/.claude/launch.json`).
 
 (ancien nom : Déneigeur ; dossier et clés de sauvegarde inchangés)
 Déneige un quartier de montagne la nuit : pelle, fraise à neige et quad. Spécification : `docs/conception.md`.
@@ -51,7 +51,7 @@ Depuis ce dossier :
     node test/logic.mjs
     node --experimental-vm-modules test/syntax.mjs
 
-Navigateur : serveur `site` (port 5180), page `loisirs/deneigeur/index.html`.
+Navigateur : serveur `site` (port 5180), page `loisirs/nuit-blanche/index.html`.
 
 ## Fiche technique
 

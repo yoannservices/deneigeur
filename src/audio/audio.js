@@ -1,4 +1,4 @@
-/* Sons en Web Audio, aucun fichier (modèle : chantier-carriere/src/audio/audio.js). Aucun import de three.
+/* Sons en Web Audio, aucun fichier (modèle : front-de-taille/src/audio/audio.js). Aucun import de three.
    createAudio() -> { shovel(kg), scrape(on, speed), engine(id, rpm, load), wind(level), pause(on), stop(), setVolume(v), debug() }
    - Le AudioContext n'est créé qu'au premier geste (pointerdown / keydown / touchstart), jamais avant : pas d'avertissement d'autoplay.
    - Nœuds persistants (moteur : dent de scie + carré, bruit de raclage, bruit de vent), seule la pelle crée des nœuds jetables.

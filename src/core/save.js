@@ -1,4 +1,4 @@
-/* Sauvegarde de la partie (logique pure, aucun import de three), sur le modèle de parking-master/src/core/save.js.
+/* Sauvegarde de la partie (logique pure, aucun import de three), sur le modèle de creneau/src/core/save.js.
    Clé deneigeur.save.v1. Forme : { v: 1, night, money, rep, owned, upgrades, fuel: { blower }, shovel, salt, damaged }.
    owned : identifiants d'achat (décision F : shovel:<clé>, gear:<clé>, blower, quad, blower:<amélioration>, quad:<amélioration>) ;
    les améliorations des véhicules sont lues dans owned (upgrades reste vide, gardé pour la forme du plan).
